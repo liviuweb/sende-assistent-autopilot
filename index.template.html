@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sende-Assistent v6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand" id="brand"><span class="tally"></span><h1>Sende-Assistent</h1><small>v6 · Heavy Duty → Easy Access</small></div>
+    <span class="badge" id="modusBadge">nicht verbunden</span>
+    <span class="badge stufe" id="stufeBadge" title="Assistenz-Stufe">Stufe C · Gemischt</span>
+    <label class="schalter" title="Zeigt alle Einstellungen, auch während der Sendung"><input type="checkbox" id="erweitert"><span></span>Erweitert</label>
+    <div class="hstat">
+      <span>Ziel <b id="hZiel">1080p60</b></span>
+      <span>Ton <b id="hTon">−16 LUFS</b></span>
+      <span>Einrichtung <b id="hZeit">0:00</b></span>
+      <span>Befehle <b id="hBefehle">0</b></span>
+    </div>
+  </header>
+
+  <nav>
+    <ol id="schritte">
+      <li data-s="0"><span class="lbl">Verbinden</span></li>
+      <li data-s="1"><span class="lbl">Kameras &amp; Mikros</span><span class="uc">UC1</span></li>
+      <li data-s="2"><span class="lbl">Ton einmessen</span><span class="uc">UC2</span></li>
+      <li data-s="3"><span class="lbl">Bildaufteilung</span><span class="uc">UC3</span></li>
+      <li data-s="4"><span class="lbl">Grafik</span><span class="uc">UC4</span></li>
+      <li data-s="5"><span class="lbl">Zuspieler</span><span class="uc">UC6</span></li>
+      <li data-s="6"><span class="lbl">Ablaufplan</span><span class="uc">UC7</span></li>
+      <li data-s="7"><span class="lbl">Startcheck</span><span class="uc">UC5</span></li>
+      <li data-s="8"><span class="lbl">Live</span></li>
+      <li data-s="9"><span class="lbl">Ergebnis</span></li>
+    </ol>
+    <div class="navfuss">Du arbeitest nur hier. Alles, was rechts im Protokoll steht, erledigt der Assistent in OBS für dich.<br><br>Erledigte Schritte kannst du anklicken und einzeln ändern – der Rest passt sich an.</div>
+  </nav>
+
+  <main>
+    <div class="verbband" id="verbBand" style="display:none"></div>
+    <div class="aendernband" id="aendernBand" style="display:none"><span>Du änderst nur diesen Schritt. Die Schritte danach passt der Assistent automatisch an.</span><button class="klein" id="aendernFertig">Fertig – zum Startcheck</button></div>
+
+    <!-- 0 Verbinden -->
+    <section class="schritt aktiv" data-s="0">
+      <div class="kicker">Schritt 1 von 9</div>
+      <h2>Deine erste Sendung in wenigen Minuten</h2>
+      <p class="hilfe">Der Assistent richtet OBS Studio im Hintergrund ein: Kameras, Ton, Bildaufteilungen, Grafik, Zuspieler und Ablaufplan. Danach fährst du die Sendung mit „Weiter“ oder den Zifferntasten – wie an einem Bildmischer.</p>
+
+      <div class="karte merk" id="merkKarte" style="display:none">
+        <label class="haken"><input type="checkbox" id="merkUebernehmen" checked><span><b>Letzte Einrichtung übernehmen</b><br><small id="merkInfo"></small></span></label>
+        <button class="link" id="merkVerwerfen">verwerfen</button>
+      </div>
+
+      <h3 class="zwischen">Wie viel soll der Assistent übernehmen?</h3>
+      <div class="raster drei" id="stufen">
+        <button class="stufenkarte" data-stufe="A" type="button"><span class="buchst">A</span><b>Fast alles automatisch</b><small>Korrigiert Logo und Pegel selbst, wechselt die Szenen nach Ablaufplan und Zeit.</small></button>
+        <button class="stufenkarte an" data-stufe="C" type="button"><span class="buchst">C</span><b>Gemischt <i>empfohlen</i></b><small>Einmessen automatisch. Live drückst du „Weiter“, Warnungen mit Ein-Klick-Korrektur.</small></button>
+        <button class="stufenkarte" data-stufe="B" type="button"><span class="buchst">B</span><b>Ich steuere selbst</b><small>Alle Werte sichtbar und einstellbar. Der Assistent gibt nur Hinweise.</small></button>
+      </div>
+
+      <div class="zeile"><label class="feld" style="max-width:340px">Qualitätsstandard<select id="qualitaet"></select></label></div>
+      <div class="raster zwei">
+        <div class="demospalte">
+        <button class="modus" id="demoStart">
+          <span class="badge sim tag">Simulation</span>
+          <h3>Demo starten</h3>
+          <p>Ein simuliertes OBS mit vier Kameras, Bildschirm, vier Tonquellen und Beispiel-Zuspielern. Es versteht dieselben Befehle wie das echte Programm.</p>
+        </button>
+        <button class="modus" id="apDemo">
+          <span class="badge sim tag">Simulation</span>
+          <h3>Show-Autopilot ansehen</h3>
+          <p>Eine fertig eingerichtete Quizshow. Der Autopilot fährt sie in knapp zwei Minuten von selbst, eingreifen kannst du jederzeit.</p>
+        </button>
+        </div>
+        <div class="modus" id="echtKarte">
+          <span class="badge echt tag">Echtes OBS</span>
+          <h3>Mit OBS verbinden</h3>
+          <p>OBS ≥ 28 öffnen → <i>Werkzeuge → WebSocket-Server-Einstellungen</i> → „Server aktivieren“. Mehr musst du in OBS nicht anfassen.</p>
+          <div class="zeile" style="margin:6px 0 0"><label class="feld">Adresse<input type="text" id="url" value="ws://localhost:4455"></label><label class="feld">Passwort<input type="password" id="pw" placeholder="aus den OBS-Einstellungen"></label></div>
+          <div class="zeile" style="margin:4px 0 0"><button id="verbinden" class="gruen">Verbinden</button><span class="hinweis" id="echtHinweis"></span></div>
+        </div>
+      </div>
+      <div id="verbindenFehler"></div>
+      <details class="studie"><summary>Für Nutzungstests</summary>
+        <p class="hinweis">Der Assistent schreibt mit, wie lange jeder Schritt dauert, was korrigiert wurde und was live passiert. Am Ende lässt sich das Protokoll als CSV oder JSON speichern. Es bleibt auf diesem Rechner.</p>
+        <div class="zeile"><label class="feld" style="max-width:260px">Teilnehmer-ID<input type="text" id="teilnehmer" placeholder="z. B. P03"></label>
+          <label class="feld" style="max-width:260px">Aufgaben einblenden<select id="aufgabenSet"><option value="">keine</option><option value="vorlesung">Vorlesung aufzeichnen (10)</option><option value="talk">Talk mit Gast streamen (9)</option></select></label></div>
+        <div class="zeile"><label class="haken"><input type="checkbox" id="susAn"><span>Nach der Sendung Fragebogen (SUS) zeigen</span></label></div>
+        <p class="hinweis">Per Link vorbelegen: <code>?stufe=A&amp;teilnehmer=P03&amp;aufgaben=vorlesung&amp;sus</code> · Bisher gesammelt: <b id="studieAnzahl">0</b> Teilnehmende <button class="link" id="studieCsv">als CSV</button> <button class="link" id="studieLeeren">Liste leeren</button></p>
+      </details>
+    </section>
+
+    <!-- 1 Geräte -->
+    <section class="schritt" data-s="1">
+      <div class="kicker">Schritt 2 von 9 · UC1</div>
+      <h2>Welche Kameras und Mikrofone hast du?</h2>
+      <p class="hilfe">Der Assistent hat diese Geräte an deinem Rechner gefunden. Jede Kamera geht: Webcam, Smartphone, ein Camcorder per HDMI-Adapter – oder der Bildschirm mit deinen Folien.</p>
+      <div class="raster zwei">
+        <div class="karte">
+          <div class="zeile" style="margin-top:0"><label class="feld">Anzahl Bildquellen<select id="anzK"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label></div>
+          <div id="kamListe"></div>
+        </div>
+        <div class="karte">
+          <div class="zeile" style="margin-top:0"><label class="feld">Anzahl Mikrofone<select id="anzM"><option>1</option><option selected>2</option><option>3</option></select></label></div>
+          <div id="mikListe"></div>
+        </div>
+      </div>
+      <div class="zeile"><button id="quellenAnlegen">Quellen in OBS anlegen</button><span class="hinweis" id="quellenStatus"></span></div>
+      <div id="handyBox"></div>
+      <div class="kacheln" id="quellenKacheln"></div>
+      <div class="zeile"><button class="zweit" id="weiter1" disabled>Weiter zum Ton</button></div>
+    </section>
+
+    <!-- 2 Ton -->
+    <section class="schritt" data-s="2">
+      <div class="kicker">Schritt 3 von 9 · UC2</div>
+      <h2>Ton einmessen</h2>
+      <p class="hilfe">Sprich nach dem Klick 5 Sekunden in normaler Lautstärke. Der Assistent misst die Lautheit und legt Rauschunterdrückung, Kompressor, Verstärkung und Limiter an. Danach misst er nach und regelt einmal nach, falls es noch nicht passt.</p>
+      <div class="karte zielkarte">
+        <div><b>Zielpegel</b> <span id="zielText"></span><div class="hinweis" id="zielQuelle"></div></div>
+        <label class="feld nur-erw" style="max-width:340px">Zielvorgabe<select id="zielWahl"></select></label>
+      </div>
+      <div id="tonListe"></div>
+      <div class="karte" id="uePruefung" style="display:none;margin-top:14px">
+        <h3 class="kartentitel">Übersprechen prüfen <small>für „Kamera folgt Sprecher“</small></h3>
+        <p class="hinweis" style="margin:0 0 4px">Sprecht 15 Sekunden lang ganz normal abwechselnd, jede Person ein paar Sätze. Der Assistent misst, wie laut jede Stimme im Mikro der anderen ankommt, und stellt die Kamera-Automatik darauf ein.</p>
+        <div class="zeile"><button id="ueStart">Gesprächsprobe starten</button><span class="hinweis" id="ueStatus"></span><button class="link" id="ueDemoEng" style="display:none">Vorführung: Mikros stehen eng beieinander</button></div>
+        <div id="ueErgebnis"></div>
+      </div>
+      <div class="zeile"><button class="zweit" id="weiter2">Weiter zur Bildaufteilung</button></div>
+    </section>
+
+    <!-- 3 Bild -->
+    <section class="schritt" data-s="3">
+      <div class="kicker">Schritt 4 von 9 · UC3</div>
+      <h2>Welche Bildaufteilungen brauchst du?</h2>
+      <p class="hilfe" id="vorlagenHilfe">Jede Aufteilung wird eine Szene und damit eine Taste beim Live-Schalten. Vollbild je Bildquelle ist immer dabei.</p>
+      <div class="raster drei vl" id="vorlagen"></div>
+      <div class="zeile" id="slotZeile"><label class="feld">Großes / linkes Bild (A)<select id="slotA"></select></label><label class="feld">Zweites Bild (B)<select id="slotB"></select></label><label class="feld" id="slotCFeld">Drittes Bild (C)<select id="slotC"></select></label></div>
+      <div class="zeile"><button id="szenenBauen">Szenen anlegen</button><span class="hinweis" id="szenenStatus"></span></div>
+      <div class="kacheln" id="szenenKacheln"></div>
+      <p class="hinweis" id="tauschHinweis" style="display:none">Mit <b>⇄</b> an einer Kachel tauschst du die Kameras nur in dieser Szene – das geht später auch live.</p>
+      <div class="zeile"><button class="zweit" id="weiter3" disabled>Weiter zur Grafik</button></div>
+    </section>
+
+    <!-- 4 Grafik -->
+    <section class="schritt" data-s="4">
+      <div class="kicker">Schritt 5 von 9 · UC4</div>
+      <h2>Grafik: Logo und Bauchbinden</h2>
+      <p class="hilfe">Der Assistent prüft in allen Szenen, ob eine Grafik ein kleines Kamerabild verdeckt – das prüfen weder OBS noch ein ATEM-Bildmischer. Der Platz für Bauchbinden ist reserviert, damit das Logo nicht wie eine Namenseinblendung wirkt. Intro und Einspieler kommen im nächsten Schritt.</p>
+      <div class="karte">
+        <h3 class="kartentitel">Logo</h3>
+        <div class="zeile" style="margin-top:0" id="logoDemoZeile">
+          <label class="feld">Bilddatei<input type="file" id="logoDatei" accept="image/*"></label>
+          <span class="hinweis" id="logoName">Ohne Auswahl nimmt der Assistent ein Beispiel-Logo. Dein Logo merkt er sich für nächstes Mal.</span>
+        </div>
+        <div class="zeile" style="margin-top:0;display:none" id="logoPfadZeile">
+          <label class="feld">Pfad zur Bilddatei auf diesem Rechner<input type="text" id="logoPfad" placeholder="z. B. C:\Bilder\logo.png oder /Users/name/logo.png"></label>
+        </div>
+        <div class="zeile"><label class="feld" style="max-width:260px">Position<select id="logoEcke"><option value="ur">unten rechts</option><option value="ul">unten links</option><option value="or">oben rechts</option><option value="ol">oben links</option></select></label></div>
+        <div class="zeile" style="margin-bottom:0"><button id="logoEinfuegen">Einfügen &amp; prüfen</button><button class="zweit" id="logoSkip">Ohne Logo</button></div>
+        <div id="kollision"></div>
+      </div>
+      <div class="karte" style="margin-top:14px">
+        <h3 class="kartentitel">Bauchbinden <small>Name und Rolle, live ein- und ausblendbar</small></h3>
+        <div id="bbListe"></div>
+        <div class="zeile"><label class="feld" style="max-width:220px">Seite<select id="bbSeite"><option value="l">unten links</option><option value="r">unten rechts</option></select></label></div>
+        <div class="zeile" style="margin-bottom:0"><button id="bbAnlegen">Bauchbinden anlegen &amp; prüfen</button><button class="zweit" id="bbSkip">Ohne Bauchbinden</button></div>
+        <div id="bbErgebnis"></div>
+      </div>
+      <div class="zeile"><button class="zweit" id="weiter4">Weiter zu den Zuspielern</button></div>
+    </section>
+
+    <!-- 5 Zuspieler -->
+    <section class="schritt" data-s="5">
+      <div class="kicker">Schritt 6 von 9 · UC6</div>
+      <h2>Zuspieler: Clips, Musik und Effekte</h2>
+      <p class="hilfe">Der Assistent misst jede Datei nach ITU-R BS.1770 und gleicht sie an deinen Zielpegel an. Schwankt die Lautstärke innerhalb eines Clips zu stark, kann er das nicht sinnvoll ausgleichen – dann sagt er es dir, und du entscheidest: rein oder raus.</p>
+      <div class="karte" id="zsDemo" style="display:none">
+        <h3 class="kartentitel">Beispiel-Zuspieler <small>aus der Simulation</small></h3>
+        <div id="zsDemoListe" class="zsliste"></div>
+      </div>
+      <div class="karte" id="zsEcht" style="display:none">
+        <h3 class="kartentitel">Datei hinzufügen</h3>
+        <div class="zeile" style="margin-top:0">
+          <label class="feld" style="max-width:180px">Art<select id="zsArt"><option value="clip">Clip / Video</option><option value="musik">Musik (Schleife)</option><option value="effekt">Effekt (Taste)</option></select></label>
+          <label class="feld">Datei (zum Messen)<input type="file" id="zsDatei" accept="audio/*,video/*"></label>
+        </div>
+        <div class="zeile"><label class="feld">Pfad dieser Datei auf dem OBS-Rechner<input type="text" id="zsPfad" placeholder="z. B. C:\Videos\werbeclip.mp4"></label><button id="zsHinzu" class="klein">Messen &amp; hinzufügen</button></div>
+        <p class="hinweis">Der Browser kennt keine Dateipfade. Darum den Pfad einmal eintippen – der Assistent merkt ihn sich.</p>
+      </div>
+      <div id="zsListe" class="zsliste"></div>
+      <div class="zeile"><label class="haken"><input type="checkbox" id="ducking" checked><span>Musik automatisch leiser, wenn jemand spricht (Ducking)</span></label></div>
+      <div class="zeile"><button id="zsAnlegen">Zuspieler in OBS anlegen</button><button class="zweit" id="zsSkip">Ohne Zuspieler</button><span class="hinweis" id="zsStatus"></span></div>
+      <div class="zeile"><button class="zweit" id="weiter5" disabled>Weiter zum Ablaufplan</button></div>
+    </section>
+
+    <!-- 6 Ablaufplan -->
+    <section class="schritt" data-s="6">
+      <div class="kicker">Schritt 7 von 9 · UC7</div>
+      <h2>Ablaufplan</h2>
+      <p class="hilfe">Der Plan sagt dem Assistenten, was wann kommt: Szene, Dauer, Mikros, Musik und Bauchbinde. Live drückst du dann nur noch „Weiter“ – oder der Assistent wechselt nach Zeit. Die Vorlage lässt sich vorab in Excel ausfüllen und hier laden.</p>
+      <div class="zeile" style="margin-top:0">
+        <span class="hinweis">Vorlage:</span>
+        <button class="zweit klein" data-vorlage="vorlesung">Vorlesung</button>
+        <button class="zweit klein" data-vorlage="talk">Talk mit Gast</button>
+        <button class="zweit klein" data-vorlage="quiz">Quizshow (wie SPL)</button>
+        <button class="zweit klein" data-vorlage="leer">Leer</button>
+      </div>
+      <div class="planwrap"><table class="plan" id="plan"><thead><tr><th>#</th><th>Titel · Notiz</th><th>Szene</th><th>Dauer</th><th>Mikros</th><th>Musik</th><th>Bauchbinde</th><th>Kamera</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="zeile"><button class="zweit klein" id="planZeile">+ Punkt</button><span class="hinweis" id="planSumme"></span></div>
+      <div class="zeile">
+        <button class="zweit klein" id="planCsv">Als Excel-Vorlage speichern (CSV)</button>
+        <label class="zweit klein dateiknopf">Ausgefüllte Vorlage laden<input type="file" id="planLaden" accept=".csv,text/csv"></label>
+      </div>
+      <div id="planProbleme"></div>
+      <div class="zeile"><label class="haken"><input type="checkbox" id="autoWeiter"><span><b>Show-Autopilot:</b> live automatisch weiter, wenn die Zeit eines Punkts um ist (Clips: wenn sie zu Ende sind)</span></label></div>
+      <div class="zeile"><label class="haken"><input type="checkbox" id="autoEnde"><span>Am Ende des Plans die Sendung selbst beenden (mit 10 s Vorwarnung)</span></label></div>
+      <div class="zeile"><button id="planFertig">Ablaufplan übernehmen</button><button class="zweit" id="planSkip">Ohne Ablaufplan senden</button></div>
+    </section>
+
+    <!-- 7 Startcheck -->
+    <section class="schritt" data-s="7">
+      <div class="kicker">Schritt 8 von 9 · UC5</div>
+      <h2>Startcheck</h2>
+      <div class="karte uebersicht">
+        <h3 class="kartentitel">Deine Einrichtung <small>einzelne Schritte ändern, ohne alles neu zu machen</small></h3>
+        <div id="uebersicht"></div>
+      </div>
+      <p class="hilfe" style="margin-top:18px">Wohin soll die Sendung gehen? Danach prüft der Assistent alles einmal durch. Live gehen kannst du erst, wenn nichts mehr rot ist.</p>
+      <div class="karte">
+        <div class="zeile" style="margin-top:0">
+          <label class="feld">Plattform<select id="plattform"><option value="rtmp://a.rtmp.youtube.com/live2">YouTube</option><option value="rtmp://live.twitch.tv/app">Twitch</option><option value="">Eigener RTMP-Server</option></select></label>
+          <label class="feld">Server<input type="text" id="server" value="rtmp://a.rtmp.youtube.com/live2"></label>
+        </div>
+        <div class="zeile"><label class="feld">Stream-Key<input type="password" id="key" placeholder="wird nur an dein OBS übergeben, nicht gespeichert"></label></div>
+        <details class="keyhilfe"><summary>Wo finde ich den Stream-Key?</summary>
+          <div id="keyHilfe"></div>
+        </details>
+        <div class="zeile" style="margin-bottom:0">
+          <label class="haken"><input type="checkbox" id="nurAufnahme"><span>Nur aufnehmen, nicht streamen</span></label>
+          <button class="link" id="demoKey" style="display:none">Demo-Key einsetzen</button>
+        </div>
+        <div class="zeile" style="margin-bottom:0"><button id="pruefen">Speichern &amp; prüfen</button><span class="hinweis" id="pruefStatus"></span></div>
+      </div>
+      <div class="ampel" id="ampel"></div>
+      <div class="zeile"><button class="live" id="liveGehen" disabled>Live gehen</button><span class="hinweis" id="liveHinweis"></span></div>
+      <div class="demofehler" id="demoFehler" style="display:none">
+        <span>Für die Vorführung: Fehler auslösen und zeigen, dass der Live-Knopf sperrt →</span>
+        <button class="zweit klein" id="fMute">Mikro stumm schalten</button>
+        <button class="zweit klein" id="fKamera">Kamera abziehen</button>
+      </div>
+    </section>
+
+    <!-- 8 Live -->
+    <section class="schritt breit" data-s="8">
+      <div class="kicker">Live · Bildmischer und Tonpult</div>
+      <div class="ausfallband" id="ausfallBand" style="display:none"></div>
+      <div class="onair"><span class="lamp">ON AIR</span><span class="zeit" id="liveZeit">00:00:00</span><span class="hinweis" id="liveZiel"></span><span class="technik" id="technik"></span><span class="rest">Schnitte <b id="schnitte">0</b></span></div>
+
+      <div class="sendeplan" id="sendeplan" style="display:none">
+        <div class="apkopf">
+          <div class="aptitel"><span class="aplampe" id="apLampe"></span><b>Show-Autopilot</b></div>
+          <div class="seg" id="apModus"><button data-m="hand" type="button">„Weiter“ von Hand</button><button data-m="auto" type="button">Autopilot fährt</button></div>
+          <button class="zweit klein" id="apPause" type="button" style="display:none">Anhalten <kbd>P</kbd></button>
+          <span class="hinweis" id="apStatus"></span>
+        </div>
+        <div class="apende" id="apEnde" style="display:none"><span id="apEndeText"></span><button class="zweit klein" id="apEndeAbbrechen" type="button">Nicht beenden</button></div>
+        <div class="jetzt">
+          <div class="klein-lbl">Jetzt <span id="spNr"></span></div>
+          <div class="sp-titel" id="spTitel"></div>
+          <div class="hinweis" id="spInfo"></div>
+          <div class="konto mono" id="spKonto"></div>
+          <div class="sp-uhr"><span id="spRest">0:00</span><div class="sp-balken"><i id="spBalken"></i></div></div>
+        </div>
+        <div class="naechst">
+          <div class="klein-lbl">Als Nächstes</div>
+          <div class="sp-titel klein" id="spNext"></div>
+          <div class="hinweis" id="spNextInfo"></div>
+          <div class="apvorschau" id="apVorschau"></div>
+          <div class="zeile" style="margin:10px 0 0"><button class="gruen gross" id="weiterLive">Weiter ▶</button><span class="hinweis">Leertaste</span></div>
+          <label class="haken" style="display:none"><input type="checkbox" id="autoWeiterLive"><span>automatisch nach Zeit</span></label>
+        </div>
+        <ol class="sp-liste" id="spListe"></ol>
+      </div>
+
+      <div class="regiezeile" id="regieZeile">
+        <button class="zweit" id="regieKnopf" type="button"><i class="dot"></i>Kamera folgt Sprecher <kbd>K</kbd></button>
+        <span class="hinweis" id="regieInfo"></span>
+        <label class="feld nur-erw" style="max-width:240px">Totale (mehrere sprechen)<select id="regieTotale"></select></label>
+      </div>
+      <div class="zeile" style="margin-top:0;justify-content:space-between">
+        <span class="hinweis">Tasten <b>1–9</b> schalten Szenen · <b>A</b> Autopilot an/aus · <b>P</b> anhalten · <b>K</b> Kamera-Automatik · <b>M</b> Mikros stumm · <b>R</b>/<b>F</b> Effekte. Rot = auf Sendung.</span>
+        <div class="seg" id="uebergang"><button data-u="cut" class="an">CUT</button><button data-u="auto">AUTO 0,3 s</button></div>
+      </div>
+      <div class="multiview" id="multiview"></div>
+
+      <div class="livegrid">
+        <div class="karte pult">
+          <div class="pultkopf"><h3 class="kartentitel" style="margin:0">Tonpult</h3><button class="zweit klein" id="alleStumm">Alle Mikros stumm (M)</button></div>
+          <div id="pult"></div>
+        </div>
+        <div class="karte">
+          <h3 class="kartentitel">Effekte &amp; Grafik</h3>
+          <div id="soundboard" class="knopfreihe"></div>
+          <div id="grafikLive" class="knopfreihe"></div>
+          <div id="liveMeldungen" class="meldungen"></div>
+        </div>
+      </div>
+      <div class="zeile" style="margin-top:20px"><button class="zweit" id="beenden">Sendung beenden</button></div>
+    </section>
+
+    <!-- 9 Ergebnis -->
+    <section class="schritt" data-s="9">
+      <div class="kicker">Ergebnis</div>
+      <h2>Sendung beendet</h2>
+      <div class="karte sus" id="susKarte" style="display:none">
+        <h3 class="kartentitel">Ein paar Fragen zum Schluss <small>System Usability Scale, 10 Aussagen</small></h3>
+        <p class="hinweis">Kreuze spontan an, wie sehr du zustimmst. Es gibt keine falschen Antworten.</p>
+        <div id="susFragen"></div>
+        <div class="zeile" style="margin-bottom:0"><button id="susAbsenden" disabled>Antworten speichern</button><span class="hinweis" id="susStatus"></span></div>
+      </div>
+      <p class="hilfe">So viel hat der Assistent dir abgenommen. Die Einrichtung ist gespeichert – nächstes Mal geht es mit einem Klick weiter.</p>
+      <div class="zahlen" id="zahlen"></div>
+      <div class="karte">
+        <h3 class="kartentitel">Nutzungsprotokoll <small id="protoInfo"></small></h3>
+        <table class="ersatz" id="protoTabelle"></table>
+        <div class="zeile" style="margin-bottom:0"><button class="zweit klein" id="protoCsv">Protokoll als CSV</button><button class="zweit klein" id="protoJson">als JSON</button><button class="zweit klein" id="ergebnisCsv">Ergebniszeile (CSV)</button></div>
+      </div>
+      <div class="karte" style="margin-top:14px">
+        <h3 class="kartentitel">Was in dieser Sendung ersetzt wurde</h3>
+        <table class="ersatz">
+          <thead><tr><th>Heavy Duty (Studio-Inventar)</th><th>Hier</th></tr></thead>
+          <tbody>
+            <tr><td>ATEM 2 M/E Production Studio 4K + 1 M/E Advanced Panel</td><td>Szenentasten 1–9 mit CUT / AUTO, „Weiter“ nach Ablaufplan</td></tr>
+            <tr><td>Sony LMD-2451W als Multiview</td><td>Vorschaukacheln je Szene</td></tr>
+            <tr><td>Behringer X32 Compact (Gain, Dynamik, Limiter, Fader, Mute)</td><td>Einmessen auf LUFS-Ziel, Filterkette, Tonpult mit Zielbereich und Ducking</td></tr>
+            <tr><td>Zuspieler / Bildtechnik prüft Clips vorab</td><td>Lautheitsmessung nach BS.1770 mit Urteil</td></tr>
+            <tr><td>Panasonic AJ-PX270 + SDI</td><td>Webcam, Smartphone (VDO.Ninja), Camcorder per HDMI-Adapter, Bildschirm</td></tr>
+            <tr><td>Bildtechnik prüft vor der Sendung</td><td>Startcheck mit Ampel und Sperre</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="zeile"><button id="nochmalGleich">Mit dieser Einrichtung nochmal senden</button><button class="zweit" id="nochmal">Neue Einrichtung</button></div>
+    </section>
+  </main>
+
+  <aside>
+    <div class="titel"><h3>OBS im Hintergrund</h3><span class="badge" id="obsVersion">–</span></div>
+    <div class="monitor" id="monitor"><canvas id="pgm" width="640" height="360" data-program="1"></canvas><div class="leer" id="pgmLeer">Noch nicht verbunden</div></div>
+    <div class="szenenzeile"><span>Szene: <b id="pgmSzene">–</b></span><span class="pgmlbl" id="pgmLbl">PROGRAMM</span></div>
+    <div class="null"><b>0</b> Klicks in OBS – alles läuft über den Assistenten</div>
+    <div class="logteil">
+      <div class="logkopf"><h3 style="font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Befehle an OBS (obs-websocket v5)</h3><span class="zaehler"><b id="nBefehle">0</b></span></div>
+      <pre id="log"></pre>
+    </div>
+  </aside>
+</div>
+<div class="aufgabe" id="aufgabe" style="display:none"></div>
+<script>/*OBSWS*/</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>/*APP*/</script>
+</body>
+</html>
